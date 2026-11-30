@@ -5795,6 +5795,8 @@ export default {
       "dopNeedsExclusive": "DoP 需要开启独占模式。",
       "navidrome": "Navidrome 歌曲也用 mpv",
       "navidromeDesc": "从服务器取原始文件，不转码。关闭时 Navidrome 歌曲用 Web Audio。",
+      "online": "在线歌曲（实验）",
+      "onlineDesc": "把在线歌曲的直链交给 mpv，以独占输出到 DAC。只有拿得到 http(s) 直链的音源适用；加密流和 blob 源仍走 Web Audio。",
       "softwareVolume": "软件音量",
       "softwareVolumeDesc": "让 Folia 的音量滑块控制 mpv 的音量。这样信号链路就不再是原生直通。",
     },

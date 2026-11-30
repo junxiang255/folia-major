@@ -1,4 +1,5 @@
 import { currentTime } from '@/stores/motionSignals';
+import { useHifiSettingsStore } from '@/stores/useHifiSettingsStore';
 import { usePlaybackStore } from '@/stores/usePlaybackStore';
 import { getPlaybackSongKey } from '@/utils/appPlaybackGuards';
 import { beginHifiTrack, hifiRouteFor } from './hifiPlayback';
@@ -19,6 +20,29 @@ export type HifiRemoteTakeoverErrorCode =
 export type HifiRemoteTakeoverResult = { ok: true } | { ok: false; errorCode: HifiRemoteTakeoverErrorCode };
 
 const REMOTE_FILE_NAME_FALLBACK = 'stream';
+
+/**
+ * 在线歌曲能不能走 HiFi（宿主自己播放时用，不需要模组）：开关打开、地址是 http(s)、
+ * 宿主路由允许（平台支持、运行时在、没熔断）、不在外部舞台手里。加密流和 blob 地址拿不到可交出的直链，一律 false。
+ */
+export const canTakeOverOnlineSong = (url: string, songKey: string): boolean => {
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return false;
+    if (usePlaybackStore.getState().activePlaybackContext === 'stage') return false;
+    if (useHifiSettingsStore.getState().online !== true) return false;
+    return hifiRouteFor('remote', songKey) === 'hifi';
+};
+
+/** 交给 mpv 的提示文件名：取 URL 的后缀，取不到时用歌曲 id。 */
+export const hifiRemoteFileName = (url: string, fallbackId: string | number): string => {
+    try {
+        const path = new URL(url).pathname;
+        const name = path.slice(path.lastIndexOf('/') + 1);
+        if (name && name.includes('.')) return name;
+    } catch {
+        // 不是合法 URL：用 fallback。
+    }
+    return String(fallbackId);
+};
 
 /**
  * 接管当前歌曲：把它的声音换成 url 指向的远程流，从 startSec（不给时取当前播放位置）起播。

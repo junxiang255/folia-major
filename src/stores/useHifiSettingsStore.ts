@@ -25,6 +25,9 @@ export const HIFI_DSD_MODE_KEY = 'folia_hifi_dsd_mode';
 /** Navidrome 歌曲是否也走 HiFi（以 format=raw 拉原始文件）。 */
 export const HIFI_NAVIDROME_KEY = 'folia_hifi_navidrome';
 
+/** 在线歌曲的直链是否交给 mpv（拿得到 http(s) 直链的音源才适用）。 */
+export const HIFI_ONLINE_KEY = 'folia_hifi_online';
+
 /** 打开后 mpv 跟随应用音量，代价是这一路不再 bit-perfect。 */
 export const HIFI_SOFTWARE_VOLUME_KEY = 'folia_hifi_software_volume';
 
@@ -47,6 +50,8 @@ export type HifiSettingsState = {
     exclusive: boolean;
     dsdMode: HifiDsdMode;
     navidrome: boolean;
+    /** 在线歌曲也走 HiFi：把音源给的 http(s) 直链交给 mpv。默认关，只有拿得到直链的音源才生效。 */
+    online: boolean;
     softwareVolume: boolean;
     volumeConfirmed: boolean;
     setEnabled: (enabled: boolean) => void;
@@ -57,6 +62,7 @@ export type HifiSettingsState = {
     setExclusive: (exclusive: boolean) => void;
     setDsdMode: (mode: HifiDsdMode) => void;
     setNavidrome: (enabled: boolean) => void;
+    setOnline: (enabled: boolean) => void;
     setSoftwareVolume: (enabled: boolean) => void;
     setVolumeConfirmed: (confirmed: boolean) => void;
 };
@@ -69,6 +75,7 @@ export const useHifiSettingsStore = create<HifiSettingsState>((set) => ({
     exclusive: getStoredBoolean(HIFI_EXCLUSIVE_KEY, true),
     dsdMode: readStoredDsdMode(),
     navidrome: getStoredBoolean(HIFI_NAVIDROME_KEY, true),
+    online: getStoredBoolean(HIFI_ONLINE_KEY, false),
     softwareVolume: getStoredBoolean(HIFI_SOFTWARE_VOLUME_KEY, false),
     volumeConfirmed: getStoredBoolean(HIFI_VOLUME_CONFIRMED_KEY, false),
 
@@ -108,6 +115,10 @@ export const useHifiSettingsStore = create<HifiSettingsState>((set) => ({
     setNavidrome: (enabled) => {
         setStoredBoolean(HIFI_NAVIDROME_KEY, enabled);
         set({ navidrome: enabled });
+    },
+    setOnline: (enabled) => {
+        setStoredBoolean(HIFI_ONLINE_KEY, enabled);
+        set({ online: enabled });
     },
     setSoftwareVolume: (enabled) => {
         setStoredBoolean(HIFI_SOFTWARE_VOLUME_KEY, enabled);

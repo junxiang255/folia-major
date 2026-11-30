@@ -5797,6 +5797,8 @@ export default {
       "dopNeedsExclusive": "DoP needs exclusive mode.",
       "navidrome": "Navidrome songs use mpv too",
       "navidromeDesc": "Fetches the original file from the server, without transcoding. When off, Navidrome songs use Web Audio.",
+      "online": "Online songs (experimental)",
+      "onlineDesc": "Hands the stream URL of online songs to mpv for exclusive output. Only sources that hand out a plain http(s) URL apply; encrypted and blob sources stay on Web Audio.",
       "softwareVolume": "Software volume",
       "softwareVolumeDesc": "Let the volume slider in Folia set mpv's volume. The signal path is then no longer bit-perfect.",
     },

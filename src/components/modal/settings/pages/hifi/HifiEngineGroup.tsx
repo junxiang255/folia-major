@@ -69,6 +69,8 @@ export const HifiEngineGroup: React.FC = () => {
         setEnabled: state.setEnabled,
         navidrome: state.navidrome,
         setNavidrome: state.setNavidrome,
+        online: state.online,
+        setOnline: state.setOnline,
         mpvPath: state.mpvPath,
         setMpvPath: state.setMpvPath,
         volumeConfirmed: state.volumeConfirmed,
@@ -215,6 +217,9 @@ export const HifiEngineGroup: React.FC = () => {
                         </Row>
                         <Row sub option={O.navidrome} hint={t('hifi.settings.navidromeDesc')}>
                             <Toggle checked={settings.navidrome} onChange={settings.setNavidrome} />
+                        </Row>
+                        <Row sub option={O.online} hint={t('hifi.settings.onlineDesc')}>
+                            <Toggle checked={settings.online} onChange={settings.setOnline} />
                         </Row>
                     </Reveal>
                 )}

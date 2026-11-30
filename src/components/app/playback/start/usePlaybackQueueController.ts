@@ -84,7 +84,8 @@ import { hasBeforePlayHook, notifyPlaybackFailed, runBeforePlayHook } from '../.
 import { wholeQueueWritesSoFar } from '../../../../services/wholeQueueWrites';
 import { noteQueueStart } from './queueStarts';
 import { errorMessage } from '../../../../utils/errorText';
-import { hifiTransport, isHifiRoute } from '../../../../services/hifi/hifiPlayback';
+import { beginHifiTrack, hifiTransport, isHifiRoute } from '../../../../services/hifi/hifiPlayback';
+import { canTakeOverOnlineSong, hifiRemoteFileName } from '../../../../services/hifi/hifiRemoteTakeover';
 
 // src/components/app/playback/start/usePlaybackQueueController.ts
 
@@ -1092,7 +1093,28 @@ export function usePlaybackQueueController({
             // Here only an http address keeps its fetch time (the restore and the recovery keep it for
             // every address that is not a blob).
             currentOnlineAudioUrlFetchedAtRef.current = audioResult.audioSrc.startsWith('http') ? audioResult.fetchedAt : null;
-            setAudioSrc(audioResult.audioSrc);
+            // 在线歌曲自带 DAC 独占：拿得到 http(s) 直链、设置里打开了、引擎可用时，这一首交给 mpv 而不是 Web 音频。
+            const remoteUrl = audioResult.audioSrc;
+            if (canTakeOverOnlineSong(remoteUrl, songKey)) {
+                void beginHifiTrack({
+                    song: resolvedSong,
+                    source: { kind: 'remote', url: remoteUrl, fileName: hifiRemoteFileName(remoteUrl, resolvedSong.id) },
+                    startSec: askedStart,
+                }).then((outcome) => {
+                    if (outcome === 'ready' || outcome === 'adopted' || outcome === 'deferred') {
+                        // 载入是暂停着做的：这一首是用户点的播放，接上就直接出声。
+                        void hifiTransport.resume();
+                        return;
+                    }
+                    // 引擎没接住（失败、被顶替、被取消）：退回 Web 引擎，别让这一首没声。
+                    setAudioSrc(remoteUrl);
+                }).catch((error) => {
+                    console.warn('[HiFi] online take-over failed, falling back to the web engine', error);
+                    setAudioSrc(remoteUrl);
+                });
+            } else {
+                setAudioSrc(remoteUrl);
+            }
         }
 
         try {

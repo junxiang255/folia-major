@@ -8,9 +8,11 @@ const h = vi.hoisted(() => ({
     begin: vi.fn(),
     route: vi.fn((_kind: unknown, _songKey: unknown): string => 'hifi'),
     resume: vi.fn(async () => {}),
+    settings: { online: true } as { online: boolean },
 }));
 
 vi.mock('@/stores/motionSignals', () => ({ currentTime: { get: () => 42 } }));
+vi.mock('@/stores/useHifiSettingsStore', () => ({ useHifiSettingsStore: { getState: () => h.settings } }));
 vi.mock('@/stores/usePlaybackStore', () => ({ usePlaybackStore: { getState: () => h.state } }));
 vi.mock('@/utils/appPlaybackGuards', () => ({ getPlaybackSongKey: () => 'song-key' }));
 vi.mock('@/services/hifi/hifiPlayback', () => ({
@@ -19,7 +21,7 @@ vi.mock('@/services/hifi/hifiPlayback', () => ({
 }));
 vi.mock('@/services/hifi/hifiTransport', () => ({ hifiTransport: { resume: () => h.resume() } }));
 
-import { takeOverCurrentWithRemote } from '@/services/hifi/hifiRemoteTakeover';
+import { canTakeOverOnlineSong, takeOverCurrentWithRemote } from '@/services/hifi/hifiRemoteTakeover';
 
 // test/unit/hifi/hifiRemoteTakeover.test.ts
 // The mod-facing take-over: when it refuses, and what it does to the engine when it goes through.
@@ -90,5 +92,27 @@ describe('takeOverCurrentWithRemote', () => {
         h.begin.mockResolvedValue('superseded');
         expect(await call()).toEqual({ ok: false, errorCode: 'SUPERSEDED' });
         expect(h.resume).not.toHaveBeenCalled();
+    });
+});
+
+describe('canTakeOverOnlineSong', () => {
+    it('only for http(s) addresses while the online switch is on and the route says hifi', () => {
+        expect(canTakeOverOnlineSong('https://example.test/a.flac', 'k')).toBe(true);
+        expect(canTakeOverOnlineSong('blob:https://example.test/abc', 'k')).toBe(false);
+    });
+
+    it('stays on the web engine when the online switch is off', () => {
+        h.settings.online = false;
+        expect(canTakeOverOnlineSong('https://example.test/a.flac', 'k')).toBe(false);
+        h.settings.online = true;
+    });
+
+    it('stays on the web engine when the route gate refuses or a stage holds the player', () => {
+        h.route.mockReturnValue('web');
+        expect(canTakeOverOnlineSong('https://example.test/a.flac', 'k')).toBe(false);
+        h.route.mockReturnValue('hifi');
+        h.state.activePlaybackContext = 'stage';
+        expect(canTakeOverOnlineSong('https://example.test/a.flac', 'k')).toBe(false);
+        h.state.activePlaybackContext = 'main';
     });
 });

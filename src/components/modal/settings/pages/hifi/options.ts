@@ -22,6 +22,7 @@ export const O = {
     runtime: option(ENGINE, 'hifiRuntime', 'hifi.settings.runtime', { available: usesMpv }),
     mpvPath: option(ENGINE, 'hifiMpvPath', 'hifi.settings.mpvPath', { available: usesMpv }),
     navidrome: option(ENGINE, 'hifiNavidrome', 'hifi.settings.navidrome', { available: usesMpv }),
+    online: option(ENGINE, 'hifiOnline', 'hifi.settings.online', { available: usesMpv }),
     device: option(OUTPUT, 'hifiAudioDevice', 'hifi.settings.device'),
     // Linux has no exclusive mode: mpv's PipeWire and PulseAudio outputs always mix, so mpv is started
     // with --audio-exclusive=no there and the page does not draw the switch (the saved value stays).

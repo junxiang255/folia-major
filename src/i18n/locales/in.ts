@@ -5795,6 +5795,8 @@ export default {
       "dopNeedsExclusive": "DoP memerlukan mode eksklusif.",
       "navidrome": "Lagu Navidrome juga memakai mpv",
       "navidromeDesc": "Mengambil berkas asli dari server tanpa transkode. Jika mati, lagu Navidrome memakai Web Audio.",
+      "online": "Lagu daring (eksperimental)",
+      "onlineDesc": "Menyerahkan URL aliran lagu daring ke mpv untuk keluaran eksklusif. Hanya sumber yang memberi URL http(s) biasa; sumber terenkripsi dan blob tetap di Web Audio.",
       "softwareVolume": "Volume perangkat lunak",
       "softwareVolumeDesc": "Biarkan penggeser volume di Folia mengatur volume mpv. Jalur sinyal lalu tidak lagi bit-perfect.",
     },
