@@ -5910,6 +5910,7 @@ export default {
       },
       "transportLocal": "Read byte for byte from your library through Folia's local bridge",
       "transportNavidrome": "The original file from Navidrome, not transcoded",
+      "transportRemote": "An online stream handed over by a mod, forwarded through Folia's source bridge",
       "processBypassed": "No equalizer, effects, ReplayGain or volume change",
       "outputExclusive": "Exclusive mode",
       "outputShared": "Shared mode",

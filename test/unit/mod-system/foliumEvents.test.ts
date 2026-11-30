@@ -119,6 +119,18 @@ const fakeActions = () => ({
     replaceQueue: vi.fn(() => ({ status: 'replaced' as const, version: 'v2', length: 0, currentIndex: -1 })),
     toast: vi.fn(), openPlayerPanel: vi.fn(), navigate: vi.fn(), openVolume: vi.fn(), back: vi.fn(() => true),
     getLyricLines: () => [], refreshLyrics: vi.fn(),
+    takeOverHifiRemote: vi.fn(async () => ({ ok: true as const })),
+    getHifiSnapshot: vi.fn(() => ({
+        route: 'web' as const,
+        status: null,
+        positionSec: 0,
+        durationSec: null,
+        paused: true,
+        audioOutParams: null,
+        currentAo: null,
+        audioDevice: null,
+        exclusive: null,
+    })),
 });
 
 describe('folium services', () => {

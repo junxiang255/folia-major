@@ -29,7 +29,7 @@ import { progressButtonsRegistry, progressLayersRegistry } from './registries/pr
 import { stylesRegistry } from './registries/styles';
 import { addFoliumEventHandler } from './events';
 import { bindFoliumStageRegistry } from './registries/stageRegistry';
-import { createFoliumLyricsService, createFoliumNetService, createFoliumPlaybackService, createFoliumUiService } from './services';
+import { createFoliumHifiService, createFoliumLyricsService, createFoliumNetService, createFoliumPlaybackService, createFoliumUiService } from './services';
 import { createFoliumSecrets, declareFoliumSecretKeys } from './secrets';
 import { createFoliumThemeService } from './theme/service';
 import { FOLIUM_HOST_VERSION, FOLIUM_ONE_VERSION } from './shared';
@@ -333,6 +333,9 @@ export const createFoliumClientApi = (mod: ModRuntimeInfo, options: FoliumClient
             },
         }),
         playback: createFoliumPlaybackService(mod, context),
+        // Folium 1.11: hand a remote stream to the HiFi engine (services.ts → runtime/hostActions.ts →
+        // services/hifi/hifiRemoteTakeover.ts). Main window and `playback.hifi` only.
+        hifi: createFoliumHifiService(mod, context),
         ui: createFoliumUiService(mod, context),
         net: createFoliumNetService(mod, context),
         storage: createStorage(modId, context),

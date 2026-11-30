@@ -14,7 +14,7 @@ export type HifiTrack = {
     /** 这一次起播的键（songKey + 随机后缀）；接管窗口重建前的播放时是主进程那份的键。 */
     trackKey: string;
     songKey: string;
-    origin: 'local' | 'navidrome';
+    origin: 'local' | 'navidrome' | 'remote';
     song: SongResult;
     /** 本地歌曲登记在 hifiEngine.responder 的键；Navidrome 为 null。 */
     localSourceKey: string | null;

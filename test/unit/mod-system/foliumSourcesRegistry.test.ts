@@ -83,7 +83,7 @@ afterEach(() => {
 describe('the Folium version, two tracks (plan §9)', () => {
     it('a folium 1 mod reads 1.10 and has nothing of Folium 2; a folium 2 mod reads 2.0 and has sources and i18n', () => {
         const one = createFoliumClientApi(mod({ folium: 1, kind: 'standard', sources: undefined }), clientApiOptions('main'));
-        expect(one.host.folium).toEqual({ major: 1, minor: 10 });
+        expect(one.host.folium).toEqual({ major: 1, minor: 11 });
         expect('sources' in one).toBe(false);
         expect('i18n' in one).toBe(false);
         expect('capability' in one.omni).toBe(false);

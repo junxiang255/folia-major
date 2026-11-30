@@ -1,6 +1,6 @@
 {
     "version": { "major": 2, "minor": 1 },
-    "foliumOneVersion": { "major": 1, "minor": 10 },
+    "foliumOneVersion": { "major": 1, "minor": 11 },
     "manifestVersions": [1, 2],
     "sourceCapabilities": {
         "search": [1],
@@ -57,6 +57,7 @@
             ]
         },
         "playback.queue": { "guards": ["folium.playback.replaceQueue"] },
+        "playback.hifi": { "guards": ["folium.hifi.takeOverCurrent", "folium.hifi.getSnapshot"] },
         "equalizer.control": { "guards": ["folium.equalizer.setMode", "folium.equalizer.applyCurve", "folium.equalizer.releaseCurve"] },
         "visualizer.renderQuality": { "guards": ["folium.visualizer.setRenderQuality"] },
         "visualizer.mode": { "guards": ["folium.visualizer.setMode"] },

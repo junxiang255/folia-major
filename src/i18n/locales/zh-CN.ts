@@ -5908,6 +5908,7 @@ export default {
       },
       "transportLocal": "经 Folia 的本机桥接逐字节读取曲库文件",
       "transportNavidrome": "Navidrome 上的原始文件，不转码",
+      "transportRemote": "模组交来的在线流，由 Folia 的来源桥转发",
       "processBypassed": "不经均衡器、音效和 ReplayGain，也不调音量",
       "outputExclusive": "独占模式",
       "outputShared": "共享模式",

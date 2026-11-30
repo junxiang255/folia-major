@@ -47,6 +47,11 @@ describe('resolvePlaybackRoute', () => {
         expect(resolvePlaybackRoute('stage', open)).toBe('web');
     });
 
+    it('sends a mod-requested remote stream to HiFi, regardless of the Navidrome switch', () => {
+        expect(resolvePlaybackRoute('remote', open)).toBe('hifi');
+        expect(resolvePlaybackRoute('remote', { ...open, navidromeEnabled: false })).toBe('hifi');
+    });
+
     it.each([
         ['unsupported', { supported: false }],
         ['disabled', { enabled: false }],
@@ -56,5 +61,6 @@ describe('resolvePlaybackRoute', () => {
     ] as const)('falls back to Web when %s', (_label, gate) => {
         expect(resolvePlaybackRoute('local', { ...open, ...gate })).toBe('web');
         expect(resolvePlaybackRoute('navidrome', { ...open, ...gate })).toBe('web');
+        expect(resolvePlaybackRoute('remote', { ...open, ...gate })).toBe('web');
     });
 });

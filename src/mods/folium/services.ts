@@ -7,6 +7,10 @@ import type {
     FoliumFetchInit,
     FoliumFetchResponse,
     FoliumFileHandle,
+    FoliumHifiService,
+    FoliumHifiSnapshot,
+    FoliumHifiTakeOverRequest,
+    FoliumHifiTakeOverResult,
     FoliumIconOptions,
     FoliumLine,
     FoliumLoopMode,
@@ -70,6 +74,10 @@ export interface FoliumHostActions {
     getLyricLines: () => readonly FoliumLine[];
     /** Runs `lyrics.transform` again on the displayed song's untransformed lyrics; nothing while they load. */
     refreshLyrics: () => void;
+    /** Folium 1.11: hands a remote stream to the HiFi engine; resolves the engine's verdict. */
+    takeOverHifiRemote: (request: FoliumHifiTakeOverRequest) => Promise<FoliumHifiTakeOverResult>;
+    /** Folium 1.11: what the HiFi engine reports right now. */
+    getHifiSnapshot: () => FoliumHifiSnapshot;
 }
 
 let hostActions: FoliumHostActions | null = null;
@@ -85,6 +93,7 @@ export const pauseFoliumHostPlayback = (): void => {
 
 const PLAYBACK_CONTROL: FoliumPermissionId = 'playback.control';
 const PLAYBACK_QUEUE: FoliumPermissionId = 'playback.queue';
+const PLAYBACK_HIFI: FoliumPermissionId = 'playback.hifi';
 const NET_EMBED: FoliumPermissionId = 'net.embed';
 
 const unavailable = (what: string, context: FoliumContextKind) => new Error(`${what}-unavailable-in-${context}-context`);
@@ -160,6 +169,27 @@ const queueReplaceRefsOf = (songs: unknown, options: unknown): { refs: string[];
     const expectedVersion = typeof options === 'object' && options !== null ? (options as { expectedVersion?: unknown }).expectedVersion : undefined;
     if (typeof expectedVersion !== 'string' || expectedVersion === '') throw invalidArguments('expectedVersion must be a string');
     return { refs, expectedVersion };
+};
+
+export const createFoliumHifiService = (mod: ModRuntimeInfo, context: FoliumContextKind): FoliumHifiService => {
+    const control = () => {
+        requirePermission(mod, PLAYBACK_HIFI);
+        return requireActions('hifi', context);
+    };
+    return Object.freeze({
+        // The URL is checked here, before the host sees it: only http(s), no other scheme reaches the bridge.
+        takeOverCurrent: async (request: FoliumHifiTakeOverRequest): Promise<FoliumHifiTakeOverResult> => {
+            const actions = control();
+            const url = typeof request.url === 'string' ? request.url : '';
+            if (!/^https?:\/\/\S+$/i.test(url)) return { ok: false, errorCode: 'INVALID_URL' };
+            const fileName = typeof request.fileName === 'string' ? request.fileName : undefined;
+            const startSec = typeof request.startSec === 'number' && Number.isFinite(request.startSec)
+                ? Math.max(0, request.startSec)
+                : undefined;
+            return actions.takeOverHifiRemote({ url, fileName, startSec });
+        },
+        getSnapshot: () => control().getHifiSnapshot(),
+    });
 };
 
 export const createFoliumPlaybackService = (mod: ModRuntimeInfo, context: FoliumContextKind): FoliumPlaybackService => {

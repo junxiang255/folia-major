@@ -15,7 +15,12 @@ import { navidromeSourceSpec, readLocalSourceSpec } from './sourceSpec';
 export type HifiTrackSource =
     | { kind: 'local'; localSong: LocalSong; file: Blob }
     /** streamUrl 是 getStreamUrl(config, id, 'raw')，带着凭据：只交给主进程，不进日志。 */
-    | { kind: 'navidrome'; carrier: NavidromeSong; streamUrl: string };
+    | { kind: 'navidrome'; carrier: NavidromeSong; streamUrl: string }
+    /**
+     * 模组交来的远程地址（在线歌曲直通）：宿主只做 http(s) 校验、经来源桥转发，不按 Navidrome 解析元数据，
+     * 源格式等 mpv 报（audioParams）。地址可能带有时效签名，字符串本身不写日志。
+     */
+    | { kind: 'remote'; url: string; fileName: string };
 
 /** cancelled：载入被 stop 取消，但没有更新的起播顶替它。deferred：曲目摆好了，载入等第一次播放。 */
 export type BeginHifiTrackOutcome = 'ready' | 'adopted' | 'deferred' | 'failed' | 'superseded' | 'cancelled';
@@ -66,12 +71,17 @@ export const loadSourceSpec = (attempt: number, source: HifiTrackSource) => {
         useHifiTrackStore.setState({ sourceSpec: navidromeSourceSpec(source.carrier.navidromeData) });
         return;
     }
+    if (source.kind === 'remote') {
+        // 远程流没有本地文件可读，也没有 Navidrome 记下的原文件格式：格式等 mpv 报（audioParams）。
+        useHifiTrackStore.setState({ sourceSpec: null });
+        return;
+    }
     void readLocalSourceSpec(source.file, source.localSong.fileName).then((sourceSpec) => {
         if (isCurrentHifiAttempt(attempt)) useHifiTrackStore.setState({ sourceSpec });
     });
 };
 
-/** 交给主进程的源：本地文件只交 sourceKey 和文件信息（字节由主进程向渲染端拉），Navidrome 交带凭据的地址。 */
+/** 交给主进程的源：本地文件只交 sourceKey 和文件信息（字节由主进程向渲染端拉），Navidrome 与模组给的远程地址交地址本身。 */
 export const toSourceRequest = (source: HifiTrackSource, localSourceKey: string | null): HifiSourceRequest => {
     if (source.kind === 'local') {
         return {
@@ -81,6 +91,10 @@ export const toSourceRequest = (source: HifiTrackSource, localSourceKey: string 
             mimeType: source.file.type || source.localSong.mimeType || '',
             fileName: source.localSong.fileName,
         };
+    }
+    if (source.kind === 'remote') {
+        // 主进程只认 local / navidrome 两种来源：远程地址借 navidrome 那条通道进来源桥（同样由宿主转发，http/https 都放行）。
+        return { kind: 'navidrome', url: source.url, fileName: source.fileName };
     }
     const { id, suffix } = source.carrier.navidromeData;
     return { kind: 'navidrome', url: source.streamUrl, fileName: suffix ? `${id}.${suffix}` : id };

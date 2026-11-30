@@ -48,6 +48,7 @@ mpv ──HTTP（Range）──> electron/hifi/sourceBridge.cjs（127.0.0.1，�
 - `hifiPlayback.ts`：数据流入口：`hifiRouteFor`、`beginHifiTrack`（起播，或接管窗口重建前还在放的那首）、`installHifiPlayback`；相邻文件的对外函数经它导出。
 - `hifiTrackStore.ts`：当前曲目、载入到哪一步、源格式，和外推的播放时钟（`getHifiPosition`）。
 - `hifiTrackLoad.ts`：拼载入请求、刚离开 Web 引擎时 `DEVICE_BUSY` 的重试、停着的恢复先不载入、被换下的曲目何时撤文件。
+- `hifiRemoteTakeover.ts`：模组经 `folium.hifi.takeOverCurrent` 交来的远程流怎么接管当前歌曲——先过宿主的路由门，载入好就开播，拒绝时给出错误码。
 - `hifiTrackDriver.ts`：主进程推来的状态和时钟 → 播放时钟和 shim，只认当前曲目。
 - `hifiRouteGuard.ts`：离开 HiFi 路线的唯一出口；也管上一个窗口留下、这个窗口没接管的那一首。
 - `hifiTransport.ts`：播放、暂停、跳转：发 IPC，先把 shim 和时钟改成预期的样子。
@@ -240,7 +241,7 @@ HiFi 在放时（HiFi 路线、有曲目），主进程自己在会话总线上�
 - **设备名只认设备表里的**：设置里的设备要在这个 mpv 列出的设备表里（Linux 再加主进程补的 hw:）才交给 mpv，不在就留在 `auto` 并记日志；之后每次载入（至少隔 5 秒）再核对一次，DAC 插上了就换过去。
 - 没有 ASIO；DoP 只在 Windows，要比 0.41.0 新的 mpv。
 - 格式变化处的无缝接播会有一下输出重开（`--gapless-audio=weak`）；同格式的两首才严丝合缝。
-- 只有本地曲库和 Navidrome；在线歌曲不走 HiFi。
+- 只有本地曲库、（开了开关的）Navidrome，以及模组用 `folium.hifi` 显式交来的远程流；其余在线歌曲不走 HiFi。
 - **Linux 经 PipeWire 时只能说 PipeWire 报了什么**：采样率直通（经 PipeWire）只说 PipeWire 报的设备采样率和 mpv 的一致，不是原生直通，DAC 实际收到的要看 DAC 的指示；PipeWire 只在 `default.clock.allowed-rates` 允许、设备空闲时才切采样率（别的程序在同一设备上出声就不切）。流接到 EasyEffects 这类虚拟设备时，连声音最后到了哪块声卡都看不出。
 - **恢复出来的那首的起播凭据**：会话恢复、窗口重建接过来的那首拿的是 `startRestore()` 的答案，它在任何一次点播（包括被顶替的点播撤回时那一下）之后就一直是 false。很窄的连点竞态下，这首随后会丢掉无缝跟进、失败回落和关掉 HiFi 时的换引擎；换一首歌就恢复。
 

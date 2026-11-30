@@ -313,11 +313,12 @@ export const isConversionLossless = (conversion: HifiSignalConversion) => (
 export const describeStage = (
     stage: HifiSignalStage,
     path: HifiSignalPath,
-    origin: 'local' | 'navidrome' | null,
+    origin: 'local' | 'navidrome' | 'remote' | null,
     t: TFunction,
     platform: string | null = null,
 ): string | null => {
     if (stage.id === 'transport' && origin) {
+        if (origin === 'remote') return t('hifi.signal.transportRemote');
         return t(origin === 'navidrome' ? 'hifi.signal.transportNavidrome' : 'hifi.signal.transportLocal');
     }
     if (stage.id === 'process' && stage.status === 'bypassed') return t('hifi.signal.processBypassed');

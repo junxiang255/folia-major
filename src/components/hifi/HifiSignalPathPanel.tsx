@@ -71,7 +71,7 @@ const stageDotClass = (stage: HifiSignalStage) => (
 type StageRowProps = {
     stage: HifiSignalStage;
     path: HifiSignalPath;
-    origin: 'local' | 'navidrome' | null;
+    origin: 'local' | 'navidrome' | 'remote' | null;
     /** 输出级上设置里记着的设备名（比 mpv 的设备 id 好认）。 */
     deviceLabel: string | null;
     isLast: boolean;

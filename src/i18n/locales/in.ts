@@ -5908,6 +5908,7 @@ export default {
       },
       "transportLocal": "Dibaca byte demi byte dari pustaka lewat jembatan lokal Folia",
       "transportNavidrome": "Berkas asli dari Navidrome, tanpa transkode",
+      "transportRemote": "Aliran daring dari mod, diteruskan jembatan sumber Folia",
       "processBypassed": "Tanpa equalizer, efek, ReplayGain, atau perubahan volume",
       "outputExclusive": "Mode eksklusif",
       "outputShared": "Mode bersama",

@@ -3,9 +3,10 @@ import type { PlaybackRoute } from '../../types/hifi';
 import { isLocalPlaybackSong, isNavidromePlaybackSong, isStagePlaybackSong } from '../../utils/appPlaybackGuards';
 
 // src/services/hifi/hifiEligibility.ts
-// 一首歌该走哪套引擎：只有本地曲库和（开了开关的）Navidrome 走 mpv，其余一律留在 Web 引擎。
+// 一首歌该走哪套引擎：本地曲库和（开了开关的）Navidrome 走 mpv；模组交来的远程地址（remote）只要求 HiFi 可用即走 mpv；
+// 其余一律留在 Web 引擎。
 
-export type PlaybackKind = 'local' | 'navidrome' | 'online' | 'stage';
+export type PlaybackKind = 'local' | 'navidrome' | 'remote' | 'online' | 'stage';
 
 export type HifiRouteContext = {
     /** 桌面版且 preload 暴露了 window.electron.hifi。 */
@@ -35,5 +36,7 @@ export const resolvePlaybackRoute = (kind: PlaybackKind, context: HifiRouteConte
     if (context.circuitOpen || context.forcedWeb) return 'web';
     if (kind === 'local') return 'hifi';
     if (kind === 'navidrome') return context.navidromeEnabled ? 'hifi' : 'web';
+    // 模组显式请求把一条远程地址交给 HiFi：不看 Navidrome 开关（那不是 Navidrome 源）。
+    if (kind === 'remote') return 'hifi';
     return 'web';
 };

@@ -18,6 +18,8 @@ import { resolveLikeAvailability } from '@/utils/playerLikeAvailability';
 import { buildFoliumQueueSnapshot, resolveFoliumQueuePlayRequest } from './hostQueue';
 import { canShuffleQueue } from '@/utils/playbackNeighbors';
 import { rerunLyricsTransform } from '@/services/hostExtensionHooks';
+import { useHifiEngineStore } from '@/services/hifi/hifiEngineStore';
+import { takeOverCurrentWithRemote } from '@/services/hifi/hifiRemoteTakeover';
 import { resolveFoliumSongRef, toFoliumLines, toFoliumSong } from '../folium/dto';
 import { emitFoliumEvent } from '../folium/events';
 import { registerFoliumHostActions } from '../folium/services';
@@ -172,6 +174,32 @@ export const useFoliumHostActions = (actions: FoliumAppActions) => {
                 const current = usePlaybackStore.getState().lyrics;
                 const next = rerunLyricsTransform(current);
                 if (next !== current) showRefreshedLyrics(next);
+            },
+            // Folium 1.11: hand a remote stream to the HiFi engine. The take-over keeps the displayed
+            // song (queue, lyrics, cover), so nothing here touches the queue.
+            takeOverHifiRemote: async ({ url, fileName, startSec }) => {
+                const result = await takeOverCurrentWithRemote({ url, fileName, startSec });
+                return result.ok ? { ok: true } : { ok: false, errorCode: result.errorCode };
+            },
+            getHifiSnapshot: () => {
+                const engine = useHifiEngineStore.getState().engine;
+                return {
+                    route: usePlaybackStore.getState().playbackRoute,
+                    status: engine?.status ?? null,
+                    positionSec: engine?.positionSec ?? 0,
+                    durationSec: engine?.durationSec ?? null,
+                    paused: engine?.paused ?? true,
+                    audioOutParams: engine?.audioOutParams
+                        ? {
+                            samplerate: engine.audioOutParams.samplerate,
+                            format: engine.audioOutParams.format,
+                            channelCount: engine.audioOutParams.channelCount,
+                        }
+                        : null,
+                    currentAo: engine?.currentAo ?? null,
+                    audioDevice: engine?.audioDevice ?? null,
+                    exclusive: engine?.exclusive ?? null,
+                };
             },
         });
         registerFoliumQueueWriter({

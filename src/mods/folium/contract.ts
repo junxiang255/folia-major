@@ -1315,6 +1315,74 @@ export interface FoliumEvents {
 // ---------------------------------------------------------------- Services
 
 /**
+ * `folium.hifi`. Desktop only, main window only, and needs the `playback.hifi` permission.
+ * It hands a remote audio URL to the app's own HiFi engine (mpv) instead of the web engine, without
+ * touching the queue: the song that is already playing keeps its lyrics, cover and progress, only
+ * its sound changes route.
+ *
+ * The host validates the URL, forwards it through its own source bridge and does the Web-engine
+ * yield, so a mod never has to reach for player elements, patch media APIs or drive the clock.
+ */
+export interface FoliumHifiService {
+    /**
+     * Hands `url` (http or https) to the HiFi engine as the source of the song playing right now:
+     * the web engine yields, `playbackRoute` becomes `hifi`, and progress and lyrics follow mpv.
+     *
+     * Resolves `{ ok: false, errorCode }` instead of throwing when nothing is playing (`NO_SONG`),
+     * an external stage holds the player (`STAGE_PLAYING`), the HiFi engine is off or unavailable
+     * (`UNAVAILABLE`), the URL is not http(s) (`INVALID_URL`), the engine refused the stream
+     * (`LOAD_FAILED`), a newer take-over replaced this one (`SUPERSEDED`), or it was cancelled (`CANCELLED`).
+     *
+     * Handing the device back is the host's business: play another song, turn HiFi off, or call
+     * `folium.playback.playSong` for the same song.
+     */
+    takeOverCurrent(request: FoliumHifiTakeOverRequest): Promise<FoliumHifiTakeOverResult>;
+    /** What the engine reports right now. `route` is the current playback route, which is also `hifi` for a local or Navidrome song. */
+    getSnapshot(): FoliumHifiSnapshot;
+}
+
+/** What `folium.hifi.takeOverCurrent` is given. */
+export type FoliumHifiTakeOverRequest = {
+    /** http(s) URL of the audio stream. Signed URLs are passed through as they are and never logged. */
+    readonly url: string;
+    /** File name reported to the engine; defaults to `stream`. */
+    readonly fileName?: string;
+    /** Where to start, seconds; defaults to the current playback position. */
+    readonly startSec?: number;
+};
+
+/** Why a take-over did not happen. */
+export type FoliumHifiTakeOverErrorCode =
+    | 'NO_SONG'
+    | 'STAGE_PLAYING'
+    | 'INVALID_URL'
+    | 'UNAVAILABLE'
+    | 'LOAD_FAILED'
+    | 'SUPERSEDED'
+    | 'CANCELLED';
+
+/** The verdict of a take-over: `ok: true` means the HiFi engine now feeds the output device. */
+export type FoliumHifiTakeOverResult =
+    | { readonly ok: true }
+    | { readonly ok: false; readonly errorCode: FoliumHifiTakeOverErrorCode };
+
+/** What the HiFi engine reports right now, as `folium.hifi.getSnapshot` returns it. */
+export type FoliumHifiSnapshot = {
+    /** `hifi` while a take-over holds the output device. */
+    readonly route: 'web' | 'hifi' | 'external';
+    /** Engine status: `idle`, `loading`, `playing`, `paused`, `ended`, or null when there is no session. */
+    readonly status: string | null;
+    readonly positionSec: number;
+    readonly durationSec: number | null;
+    readonly paused: boolean;
+    /** What mpv actually opened (not what the source claims). */
+    readonly audioOutParams: { readonly samplerate: number; readonly format: string; readonly channelCount: number } | null;
+    readonly currentAo: string | null;
+    readonly audioDevice: string | null;
+    readonly exclusive: boolean | null;
+};
+
+/**
  * `folium.playback`. The readers (`getState`, `getVolume`, `getLoopMode` and `getQueue`)
  * need no permission; every other method needs the `playback.control` permission, except `replaceQueue`,
  * which needs `playback.queue`. All of it is unavailable in the export window.
@@ -2937,6 +3005,8 @@ export interface FoliumClientApi {
     readonly events: FoliumEvents;
     /** Playback state and control. */
     readonly playback: FoliumPlaybackService;
+    /** Folium 1.11: hand a remote stream to the HiFi engine (mpv) instead of the web engine. */
+    readonly hifi: FoliumHifiService;
     /** Toasts, panels, files, embeds, icons. */
     readonly ui: FoliumUiService;
     /** Network access through the host. */

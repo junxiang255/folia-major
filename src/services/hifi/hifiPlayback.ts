@@ -68,8 +68,8 @@ export type BeginHifiTrackOptions = {
     stillWanted?: () => boolean;
 };
 
-/** 一首本地或 Navidrome 歌曲该走哪套引擎，按设置、运行时、熔断和本次会话的回落记录判定。 */
-export const hifiRouteFor = (kind: 'local' | 'navidrome', songKey: string): PlaybackRoute => {
+/** 一次起播的来源该走哪套引擎，按设置、运行时、熔断和本次会话的回落记录判定。 */
+export const hifiRouteFor = (kind: 'local' | 'navidrome' | 'remote', songKey: string): PlaybackRoute => {
     const settings = useHifiSettingsStore.getState();
     const engine = useHifiEngineStore.getState();
     return resolvePlaybackRoute(kind, {
